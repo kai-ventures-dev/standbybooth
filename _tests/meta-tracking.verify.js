@@ -72,8 +72,18 @@ const badges = page => page.locator('a[href*="apps.apple.com"]');
     await ctx.close();
   }
 
-  // B. Price switch boundary.
-  for (const [t, want] of [['2026-10-09T23:59:59Z', 14.99], ['2026-10-10T00:00:00Z', 29.99], ['2026-12-01T00:00:00Z', 29.99]]) {
+  // B. Price switch boundaries, sampled either side of each one.
+  //    The autumn pair below were already here. The Holiday Sale rows are new: with only the
+  //    lapsed PROMO_ENDS, every click from 23 Dec reported 29.99 while the US storefront
+  //    charged 14.99, and 9.99 through the flash. Instants are the verified ones in
+  //    assets/promo.js.
+  for (const [t, want] of [
+    ['2026-10-09T23:59:59Z', 14.99], ['2026-10-10T00:00:00Z', 29.99], ['2026-12-01T00:00:00Z', 29.99],
+    ['2026-12-23T04:59:59Z', 29.99], ['2026-12-23T05:00:00Z', 14.99],   // Holiday Sale opens
+    ['2026-12-26T03:59:59Z', 14.99], ['2026-12-26T04:00:00Z',  9.99],   // flash opens
+    ['2026-12-27T03:59:59Z',  9.99], ['2026-12-27T04:00:00Z', 14.99],   // flash closes
+    ['2027-01-04T03:59:59Z', 14.99], ['2027-01-04T04:00:00Z', 29.99]    // regular price returns
+  ]) {
     const { ctx, page } = await open(browser, { tz: 'America/New_York', locale: 'en-US', time: t });
     await badges(page).first().click();
     const v = vcs(await queue(page));

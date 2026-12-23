@@ -157,10 +157,33 @@
     '6761357439': { name: 'Standby Booth',              promo: 14.99, standard: 29.99 }
   };
 
+  /* Holiday Sale, Standby Booth only (Dec 2026 - Jan 2027). PROMO_ENDS above lapsed on
+     10 Oct, so from 23 Dec this file reported 29.99 for every App Store click while the US
+     storefront was charging 14.99, and 9.99 during the flash - the wrong conversion value on
+     the very campaign these ads run. The numbers above are deliberately left alone; this is an
+     addition, made on the owner's instruction, not an edit to them.
+     USD, to match 'currency: USD' hard-coded below and the US storefront.
+     Boundaries are the verified instants also used by assets/promo.js; a check in
+     _tests/promo.verify.js fails if the two files drift apart. */
+  var SB_ID = '6761357439';
+  var SB_HOLIDAY_FROM = Date.UTC(2026, 11, 23, 5, 0, 0);          // 2026-12-23T05:00Z
+  var SB_HOLIDAY = [
+    { to: Date.UTC(2026, 11, 26, 4, 0, 0), value: 14.99 },        // flash opens 2026-12-26T04:00Z
+    { to: Date.UTC(2026, 11, 27, 4, 0, 0), value:  9.99 },        // flash closes 2026-12-27T04:00Z
+    { to: Date.UTC(2027,  0,  4, 4, 0, 0), value: 14.99 }         // regular price 2027-01-04T04:00Z
+  ];
+
   function appInfo(id) {
     var p = PRICING[id];
     if (!p) return null;
-    return { name: p.name, value: Date.now() < PROMO_ENDS ? p.promo : p.standard };
+    var now = Date.now();
+    var value = now < PROMO_ENDS ? p.promo : p.standard;
+    if (id === SB_ID && now >= SB_HOLIDAY_FROM) {
+      for (var i = 0; i < SB_HOLIDAY.length; i++) {
+        if (now < SB_HOLIDAY[i].to) { value = SB_HOLIDAY[i].value; break; }
+      }
+    }
+    return { name: p.name, value: value };
   }
 
   /* Meta Pixel — bootstrap snippet verbatim, then init + PageView.
@@ -196,7 +219,7 @@
       var a = ev.target.closest && ev.target.closest('a[href*="apps.apple.com"]');
       if (!a) return;
       var eventId = 'vc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-      var app = appInfo('6761357439');   // 14.99 now, 29.99 from 10 Oct
+      var app = appInfo(SB_ID);          // Holiday Sale value while it runs, else standard
       window.fbq('track', 'ViewContent', {
         content_ids:  ['6761357439'],
         content_name: app.name,
