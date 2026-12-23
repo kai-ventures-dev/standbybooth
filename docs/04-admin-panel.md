@@ -144,8 +144,8 @@ The "more" menu in the top-left of the admin chyron.
 | Analytics | metrics zeroed | ✓ | Full dashboard for Pro; free sees only "kept count" |
 | Test Mode | — | ✓ | Run guest flow without saving files |
 | Setup Guide | ✓ | ✓ | First-time onboarding flow |
-| Privacy Policy | ✓ | ✓ | Hosted at standbybooth.app/privacy |
-| Terms of Use | ✓ | ✓ | Hosted at standbybooth.app/terms |
+| Privacy Policy | ✓ | ✓ | Hosted at standbybooth.com/privacy/ |
+| Terms of Use | ✓ | ✓ | Hosted at standbybooth.com/terms/ |
 | **Launch Booth** | ✓ | ✓ | Closes admin panel and configures kiosk (max brightness + Guided Access prompt) |
 
 ---

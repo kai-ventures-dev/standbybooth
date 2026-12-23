@@ -4,7 +4,7 @@
 
 ```
         Free                                     Pro Unlock — $29.99
-        Forever                                  One-time. No subscription.
+        No time limit                            One-time. No subscription.
 ```
 
 The tier matrix below is the **single source of truth**. The same matrix

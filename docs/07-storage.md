@@ -174,6 +174,6 @@ Standby Booth handles video of identifiable people. Our posture:
 - **Refresh tokens** for Drive (post-launch) live in Keychain, not on disk.
 - **No advertising SDKs.** No third-party SDKs at all except GoogleSignIn (when admin opts into Drive).
 
-The Privacy Policy at `standbybooth.app/privacy` formalizes this. The
+The Privacy Policy at `standbybooth.com/privacy/` formalizes this. The
 copy is short and uses plain language because there's not much to
 disclose.

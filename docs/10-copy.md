@@ -64,7 +64,7 @@
 |---|---|
 | Eyebrow | § 03 · Free & Pro |
 | Display headline | *$29.99.* Once. |
-| Sub | One-time purchase. No subscription. Yours forever. Free tier covers the basics; Pro covers events you charge for. |
+| Sub | One-time purchase. No subscription. Free tier covers the basics; Pro covers events you charge for. |
 | Coming soon footer | Coming soon to Pro · Google Drive · Noise suppression |
 
 The 10 comparison rows are verbatim from `05-tiers.md`.
