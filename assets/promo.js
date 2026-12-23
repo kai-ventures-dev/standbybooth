@@ -1,7 +1,9 @@
 /* Holiday Sale 2026: shows the sale price in each sale country, then puts the page back.
-   US + Canada to Jan 3 (24-hour flash on Dec 26), Mexico to Jan 5, Uzbekistan, Kyrgyzstan and
-   Tajikistan to Jan 3. Every other country, Kazakhstan included, always sees the normal page.
-   Does nothing after 2027-01-06T06:00Z; safe to remove with its script tag. */
+   US + Canada to Jan 3 (24-hour flash from 04:00Z on Dec 26), Mexico through Jan 6,
+   Uzbekistan, Kyrgyzstan and Tajikistan to Jan 3. Every other country, Kazakhstan included,
+   always sees the normal page.
+   Does nothing after 2027-01-07T04:00Z, the last window to close; safe to remove then,
+   together with its script tag in index.html. */
 (function () {
   "use strict";
 
@@ -25,26 +27,48 @@
 
   const at = Date.parse;
   const START = at("2026-12-23T05:00:00Z");
-  // Windows follow midnight Eastern in the US and Canada, and local midnight elsewhere.
+
+  /* Boundary times, from the owner's signed-in schedule readback on SKU 6769259877 and from
+     Apple's selected-date table. The earlier 05:00Z values (midnight Eastern) were a guess and
+     were wrong.
+     VERIFIED  flash opens 2026-12-26T04:00Z and closes 2026-12-27T04:00Z (US + Canada).
+     VERIFIED  US + Canada return to the regular price at 2027-01-04T04:00Z.
+     VERIFIED  Flash tiers US$9.99 and CA$12.99.
+     VERIFIED  Mexico returns to MX$599 at 2027-01-07T04:00Z - see the MX entry below. */
+  const FLASH_FROM = at("2026-12-26T04:00:00Z");   // verified
+  const FLASH_TO   = at("2026-12-27T04:00:00Z");   // verified
+  const NA_END     = at("2027-01-04T04:00:00Z");   // verified
   const NA = (sale, flash) => [
-    { kind: "sale", price: sale, from: START, to: at("2026-12-26T05:00:00Z"), until: "until Jan 3" },
-    { kind: "flash", price: flash, from: at("2026-12-26T05:00:00Z"), to: at("2026-12-27T05:00:00Z"), until: "today only, Dec 26" },
-    { kind: "sale", price: sale, from: at("2026-12-27T05:00:00Z"), to: at("2027-01-04T05:00:00Z"), until: "until Jan 3" }
+    { kind: "sale",  price: sale,  from: START,      to: FLASH_FROM, until: "through Jan 3" },
+    { kind: "flash", price: flash, from: FLASH_FROM, to: FLASH_TO,   until: "to 04:00 UTC on Dec 27" },
+    { kind: "sale",  price: sale,  from: FLASH_TO,   to: NA_END,     until: "through Jan 3" }
   ];
+  /* VERIFIED: Apple's selected-date table puts the Jan 4 regular-price return for KGZ, TJK and
+     UZB at 2027-01-03T19:00Z. This file previously used 18:00Z, which ended the sale an hour
+     early in all three. */
   const ASIA = place => ({ place, was: "US$29.99", windows: [
-    { kind: "sale", price: "US$20.99", from: START, to: at("2027-01-03T18:00:00Z"), until: "until Jan 3" }
+    { kind: "sale", price: "US$20.99", from: START, to: at("2027-01-03T19:00:00Z"), until: "through Jan 3" }
   ] });
   const OFFERS = {
     US: { place: "the US", was: "$29.99", windows: NA("$14.99", "$9.99") },
     CA: { place: "Canada", was: "CA$39.99", windows: NA("CA$19.99", "CA$12.99") },
+    /* Mexico runs longer than the rest. VERIFIED: MX$299 from Dec 16 THROUGH Jan 6, MX$599
+       from Jan 7 (owner's Dec 10 Mexico-only extension plus the SKU 6769259877 schedule
+       readback). The cutover instant is VERIFIED too: Apple's reference date selector set to
+       2027-01-07 returns MEX = 6 Jan 2027 8:00 p.m. Pacific = 2027-01-07T04:00Z.
+       Apple's public event card still says Jan 5. That card is not the purchase schedule and
+       is not what we follow - an end-of-Jan-5 cutoff would drop the whole of Jan 6, which the
+       Jan 6 regression checks in _tests/promo.verify.js exist to catch. */
     MX: { place: "Mexico", was: "MX$599", windows: [
-      { kind: "sale", price: "MX$299", from: START, to: at("2027-01-06T06:00:00Z"), until: "until Jan 5" }
+      { kind: "sale", price: "MX$299", from: START, to: at("2027-01-07T04:00:00Z"), until: "through Jan 6" }
     ] },
     UZ: ASIA("Uzbekistan"), KG: ASIA("Kyrgyzstan"), TJ: ASIA("Tajikistan")
   };
 
   function selectPromo(country, now) {
-    const offer = Object.hasOwn(OFFERS, country || "") ? OFFERS[country] : null;
+    // Plain lookup: countryOf() only ever returns a key of OFFERS, or null. Object.hasOwn
+    // is Safari 15.4+, and on anything older it threw and took the banner with it.
+    const offer = (country && OFFERS[country]) || null;
     return (offer && offer.windows.find(w => now >= w.from && now < w.to)) || null;
   }
 
@@ -85,7 +109,7 @@
       copy.append(
         make("strong", label + ": Standby Booth Pro is " + promo.price + " (was " + offer.was + ")"),
         " in " + offer.place + ", " + promo.until + ". One payment, no subscription. ",
-        make("span", "Prices vary by App Store country.", "sb-seasonal-storefront")
+        make("span", "Prices and end dates are set by Apple and vary by App Store country.", "sb-seasonal-storefront")
       );
       const cta = make("a", "Get it on the App Store");
       cta.href = APP_URL;
@@ -99,10 +123,10 @@
         ".sb-seasonal-promo a:focus-visible{outline:2px solid currentColor;outline-offset:.25rem}",
         ".sb-seasonal-old{opacity:.73;font-size:.72em;white-space:nowrap}.sb-seasonal-terms{font:400 .875rem/1.4 var(--sans);color:var(--ink-2);margin:0 0 .7rem}",
         "@media(max-width:550px){.sb-seasonal-promo{gap:.2rem;padding:.65rem 1rem}.sb-seasonal-promo a{padding:.35rem 0}}",
-        "@media(max-height:450px){.sb-seasonal-promo{padding:.3rem 1rem;gap:0 1rem;font-size:.8rem;line-height:1.35}.sb-seasonal-promo .sb-seasonal-storefront{display:none}.sb-seasonal-promo a{padding:0}}"
+        "@media(max-height:450px){.sb-seasonal-promo{padding:.3rem 1rem;gap:0 1rem;font-size:.8rem;line-height:1.35}.sb-seasonal-promo a{padding:0}}"
       ].join("\n");
 
-      const terms = make("p", label + " price in " + offer.place + ", " + promo.until + ". Prices vary by App Store country.", "sb-seasonal-terms");
+      const terms = make("p", label + " price in " + offer.place + ", " + promo.until + ". Prices and end dates are set by Apple and vary by App Store country.", "sb-seasonal-terms");
       const heroWas = Array.from(hero.childNodes);
       const proWas = Array.from(pro.childNodes);
       const oldHero = make("del", offer.was, "sb-seasonal-old");
