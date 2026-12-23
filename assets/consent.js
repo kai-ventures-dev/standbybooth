@@ -245,6 +245,76 @@
     });
   }
 
+  /* -----------------------------------------------------------------
+     4b. App Store campaign tokens. On click, App Store links get Apple's
+     pt / ct / mt parameters so App Store Connect can show downloads by
+     traffic source. Only runs once trackers are loaded (same consent
+     rules as GA4 and the Meta Pixel); legal pages are never touched.
+     The source label sits in sessionStorage ("sb-ct"): no cookie, no
+     personal data, cleared on deny.
+     ----------------------------------------------------------------- */
+  var APPLE_PROVIDER_TOKEN = '128693997';   /* public "pt" value; empty = links stay plain */
+  var CT_KEY = 'sb-ct';
+  var campaignToken = null;
+
+  function hostIs(host, domain) {
+    return host === domain || host.slice(-(domain.length + 1)) === '.' + domain;
+  }
+
+  function trafficSource(params) {
+    var medium = (params.get('utm_medium') || '').toLowerCase();
+    /* organic_social first: Facebook adds fbclid to organic links too. */
+    if (medium === 'organic_social') return 'fb-organic';
+    if (medium === 'paid_social' || params.has('fbclid')) return 'meta';
+    if (medium === 'cpc' || params.has('gclid')) return 'google';
+
+    var utmSource = (params.get('utm_source') || '').toLowerCase();
+    var ref = '';
+    try { ref = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+    var ai = ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'claude.ai',
+              'copilot.microsoft.com', 'gemini.google.com'];
+    for (var i = 0; i < ai.length; i++) {
+      /* ChatGPT often arrives as utm_source=chatgpt.com with no referrer. */
+      if (utmSource === ai[i] || hostIs(ref, ai[i])) return 'ai';
+    }
+    if (/^(www\.)?google\.[a-z.]+$/.test(ref) || hostIs(ref, 'bing.com') ||
+        hostIs(ref, 'duckduckgo.com') || hostIs(ref, 'yahoo.com')) {
+      return 'organic-search';
+    }
+    return 'direct';
+  }
+
+  function rememberCampaignToken() {
+    try { campaignToken = sessionStorage.getItem(CT_KEY); } catch (e) {}
+    if (campaignToken) return;
+    /* One label per source, not per ad: Apple hides a campaign until it has
+       5 first-time downloads. Ad-level detail stays in GA4. */
+    campaignToken = trafficSource(new URLSearchParams(location.search));
+    try { sessionStorage.setItem(CT_KEY, campaignToken); } catch (e) {}
+  }
+
+  function forgetCampaignToken() {
+    campaignToken = null;
+    try { sessionStorage.removeItem(CT_KEY); } catch (e) {}
+  }
+
+  function tagAppStoreLink(ev) {
+    if (!APPLE_PROVIDER_TOKEN || !campaignToken) return;
+    var a = ev.target.closest && ev.target.closest('a[href*="apps.apple.com"]');
+    if (!a) return;
+    try {
+      var url = new URL(a.href);
+      url.searchParams.set('pt', APPLE_PROVIDER_TOKEN);
+      url.searchParams.set('ct', campaignToken);
+      url.searchParams.set('mt', '8');
+      a.href = url.toString();
+    } catch (e) { /* leave the plain link */ }
+  }
+  /* Capture phase, so the link is ready before the browser follows it.
+     auxclick covers middle-click "open in new tab". */
+  document.addEventListener('click', tagAppStoreLink, true);
+  document.addEventListener('auxclick', tagAppStoreLink, true);
+
   function loadAll() {
     if (loaded) return;
     if (isLegalPage()) return; /* zero trackers on legal pages, all geos */
@@ -252,6 +322,7 @@
     loadGA4();
     loadMetaPixel();
     loadPostHog();
+    rememberCampaignToken();
   }
 
   /* -----------------------------------------------------------------
@@ -420,6 +491,7 @@
       });
       clearTrackingCookies();
       clearPostHogStorage();
+      forgetCampaignToken();
       removeBanner();
     },
     reset: function () {
